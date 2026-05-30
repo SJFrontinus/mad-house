@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#020a04">
+<title>MAD HOUSE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#5dff8f;
+    --green-dim:#2c8c4f;
+    --green-glow:rgba(93,255,143,.65);
+    --bg:#020a04;
+    --panel:#06160c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:#000;
+    color:var(--green);
+    font-family:"VT323","Courier New",monospace;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    min-height:100dvh;
+    overflow:hidden;
+    user-select:none;-webkit-user-select:none;
+    padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom) 8px;
+  }
+
+  /* ----- CRT shell ----- */
+  .machine{
+    width:100%;max-width:520px;
+    margin-top:6px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .crt{
+    position:relative;
+    background:radial-gradient(120% 120% at 50% 30%, #07200f 0%, #04130a 55%, #010703 100%);
+    border-radius:18px;
+    padding:18px 14px 16px;
+    border:2px solid #0c2e18;
+    box-shadow:
+      0 0 0 6px #050d08,
+      0 0 0 8px #0a1f12,
+      0 18px 50px rgba(0,0,0,.8),
+      inset 0 0 60px rgba(0,0,0,.9);
+    overflow:hidden;
+  }
+  /* scanlines */
+  .crt::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0) 0px,
+      rgba(0,0,0,0) 2px,
+      rgba(0,0,0,.28) 3px,
+      rgba(0,0,0,.28) 4px);
+    mix-blend-mode:multiply;
+  }
+  /* vignette + flicker */
+  .crt::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
+    background:radial-gradient(120% 120% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%);
+    animation:flicker 6s infinite steps(60);
+  }
+  @keyframes flicker{
+    0%,100%{opacity:.9} 4%{opacity:.95} 8%{opacity:.86} 9%{opacity:.97}
+    50%{opacity:.9} 52%{opacity:.84} 53%{opacity:.93}
+  }
+
+  .screen-wrap{position:relative;z-index:2;}
+  pre.screen{
+    margin:0;
+    font-family:"VT323","Courier New",monospace;
+    line-height:1.02;
+    letter-spacing:0;
+    font-size:clamp(13px, 4.6vw, 24px);
+    color:var(--green);
+    text-shadow:0 0 6px var(--green-glow), 0 0 2px var(--green-glow);
+    white-space:pre;
+    text-align:left;
+    display:block;
+    width:100%;
+  }
+
+  /* title / overlay messages drawn inside screen */
+  .overlay{
+    position:absolute;inset:0;z-index:4;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:10px;padding:14px;
+    background:rgba(2,12,6,.78);
+    text-shadow:0 0 8px var(--green-glow);
+  }
+  .overlay.hidden{display:none;}
+  .title{
+    font-size:clamp(34px,12vw,64px);
+    line-height:.9;letter-spacing:2px;margin:0;
+    animation:buzz 3s infinite;
+  }
+  @keyframes buzz{0%,97%,100%{transform:translate(0,0)}98%{transform:translate(-1px,1px)}99%{transform:translate(1px,-1px)}}
+  .sub{font-size:clamp(16px,5vw,22px);max-width:30ch;line-height:1.05;color:var(--green);}
+  .sub b{color:#fff;}
+  .blink{animation:blink 1s steps(2) infinite;}
+  @keyframes blink{50%{opacity:0}}
+  .big{font-size:clamp(28px,9vw,46px);margin:0;}
+
+  button.act{
+    font-family:inherit;cursor:pointer;
+    background:#0a2414;color:var(--green);
+    border:2px solid var(--green-dim);
+    border-radius:10px;
+    padding:8px 20px;
+    font-size:clamp(20px,6vw,26px);
+    text-shadow:0 0 6px var(--green-glow);
+    box-shadow:0 0 14px rgba(93,255,143,.18), inset 0 0 12px rgba(93,255,143,.08);
+  }
+  button.act:active{background:#10371f;transform:translateY(1px);}
+
+  /* ----- control pad ----- */
+  .pad{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    width:100%;max-width:520px;
+  }
+  .door-ctrl{
+    background:var(--panel);
+    border:2px solid #103620;
+    border-radius:14px;
+    padding:8px 8px 10px;
+    display:flex;flex-direction:column;gap:6px;
+    box-shadow:inset 0 0 18px rgba(0,0,0,.6);
+  }
+  .door-ctrl .lab{
+    text-align:center;font-size:clamp(15px,4.4vw,20px);
+    color:var(--green-dim);letter-spacing:1px;
+  }
+  .door-ctrl .row{display:flex;gap:8px;}
+  .door-ctrl button{
+    flex:1;
+    font-family:inherit;
+    font-size:clamp(26px,9vw,40px);
+    line-height:1;
+    padding:14px 0 16px;
+    background:#0a2414;
+    color:var(--green);
+    border:2px solid var(--green-dim);
+    border-radius:12px;
+    text-shadow:0 0 8px var(--green-glow);
+    cursor:pointer;
+    position:relative;
+    touch-action:manipulation;
+  }
+  .door-ctrl button:active,.door-ctrl button.lit{
+    background:#173e25;
+    box-shadow:0 0 18px rgba(93,255,143,.5), inset 0 0 14px rgba(93,255,143,.25);
+  }
+  .door-ctrl button .key{
+    position:absolute;bottom:2px;right:6px;
+    font-size:clamp(11px,3vw,14px);color:var(--green-dim);
+    text-shadow:none;letter-spacing:1px;
+  }
+
+  .topbar{
+    width:100%;max-width:520px;display:flex;justify-content:space-between;align-items:center;
+    font-size:clamp(14px,4vw,18px);color:var(--green-dim);letter-spacing:1px;
+  }
+  .topbar .snd{
+    cursor:pointer;border:1px solid #103620;border-radius:8px;padding:2px 8px;color:var(--green);
+    background:var(--panel);
+  }
+
+  footer{
+    margin-top:12px;margin-bottom:6px;
+    text-align:center;
+    font-size:clamp(12px,3.4vw,15px);
+    color:#3c6f4d;line-height:1.35;max-width:520px;padding:0 6px;
+  }
+  footer a{color:var(--green);text-decoration:none;border-bottom:1px dotted var(--green-dim);}
+  footer a:active{color:#fff;}
+
+  @media (max-height:680px){
+    .title{font-size:clamp(28px,10vw,48px);}
+    .machine{margin-top:2px;}
+    footer{margin-top:6px;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="machine">
+    <div class="topbar">
+      <span>◈ MAD HOUSE ◈</span>
+      <span class="snd" id="sndBtn">SOUND: OFF</span>
+    </div>
+
+    <div class="crt">
+      <div class="screen-wrap">
+        <pre class="screen" id="screen"></pre>
+
+        <!-- TITLE -->
+        <div class="overlay" id="titleScreen">
+          <h1 class="title">MAD<br>HOUSE</h1>
+          <div class="sub">Everything moves — even the&nbsp;walls. Line up all <b>three doorways</b> and dash for freedom before the footsteps reach&nbsp;you.</div>
+          <button class="act" id="startBtn">▶ ENTER</button>
+        </div>
+
+        <!-- WIN -->
+        <div class="overlay hidden" id="winScreen">
+          <h2 class="big">YOU ARE<br>FREE !!</h2>
+          <div class="sub" id="winSub">You slipped through the doorways.</div>
+          <button class="act" id="winBtn">PLAY AGAIN</button>
+        </div>
+
+        <!-- LOSE -->
+        <div class="overlay hidden" id="loseScreen">
+          <h2 class="big">ARGHHH !!!</h2>
+          <div class="sub">TOO LATE! The footsteps have&nbsp;stopped.</div>
+          <button class="act" id="loseBtn">TRY AGAIN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pad" id="pad">
+      <div class="door-ctrl">
+        <div class="lab">TOP DOOR</div>
+        <div class="row">
+          <button data-act="topL">◄<span class="key">X</span></button>
+          <button data-act="topR">►<span class="key">C</span></button>
+        </div>
+      </div>
+      <div class="door-ctrl">
+        <div class="lab">BOTTOM DOOR</div>
+        <div class="row">
+          <button data-act="botL">◄<span class="key">N</span></button>
+          <button data-act="botR">►<span class="key">M</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    A faithful remake of <b>“Mad House”</b> from
+    <a href="https://usborne.com/us/books/computer-and-coding-books" target="_blank" rel="noopener">Creepy&nbsp;Computer&nbsp;Games</a>
+    (Usborne&nbsp;Publishing).<br>
+    More retro listings: <a href="https://usborne.com/us/books/computer-and-coding-books" target="_blank" rel="noopener">usborne.com/us/books/computer-and-coding-books</a>
+  </footer>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---- faithful constants from the original BASIC listing ----
+  const W = 31;             // wall width (LET W=31)
+  const COLS = 32;          // screen columns (ZX style 0..31)
+  const ROWS = 16;          // rows 0..15 (counter row 0; walls 5,10,15)
+  const WALL_ROWS = [5, 10, 15];
+  const PMAX = W - 4;       // doorways clamp to 1..(W-4)  -> 1..27
+  const START_CT = 240;     // LET CT=240
+  const TICK_MS = 120;      // pacing of the original loop
+
+  const screenEl = document.getElementById('screen');
+  const titleScreen = document.getElementById('titleScreen');
+  const winScreen   = document.getElementById('winScreen');
+  const loseScreen  = document.getElementById('loseScreen');
+  const winSub      = document.getElementById('winSub');
+
+  // game state
+  let p = [1, 1, 1];   // doorway positions  (P(1),P(2),P(3))
+  let s = [1, 0, -1];  // direction of motion (S(1)=1, centre uncontrolled, S(3)=-1)
+  let ct = START_CT;
+  let running = false;
+  let loopId = null;
+
+  const ri = n => Math.floor(Math.random() * n); // INT(RND*n)
+
+  function reset() {
+    s = [1, 0, -1];                 // LET S(1)=1 : LET S(3)=-1
+    ct = START_CT;
+    for (let i = 0; i < 3; i++) p[i] = ri(PMAX) + 1; // INT(RND*(W-4)+1) -> 1..27
+  }
+
+  // build a blank 32-wide screen buffer
+  function blank() {
+    const g = [];
+    for (let r = 0; r < ROWS; r++) g.push(Array(COLS).fill(' '));
+    return g;
+  }
+
+  // draw walls + doorways for current positions, optional extra (win trail)
+  function buildGrid(trailCol, trailRows) {
+    const g = blank();
+
+    // counter, top-left  (PRINT AT 0,0;CT;"   ")
+    const ctStr = String(Math.max(ct, 0));
+    for (let i = 0; i < ctStr.length && i < COLS; i++) g[0][i] = ctStr[i];
+
+    // three walls of stars with their doorways
+    for (let k = 0; k < 3; k++) {
+      const row = WALL_ROWS[k];
+      for (let c = 0; c < W; c++) g[row][c] = '*';   // L$ = 31 stars
+      const door = '> <';                            // PRINT AT row,P;"> <"
+      for (let i = 0; i < door.length; i++) {
+        const c = p[k] + i;
+        if (c >= 0 && c < COLS) g[row][c] = door[i];
+      }
+    }
+
+    // win dash trail: vertical line of M down the aligned gap
+    if (trailRows) {
+      for (const row of trailRows) {
+        if (row >= 0 && row < ROWS && trailCol >= 0 && trailCol < COLS) g[row][trailCol] = 'M';
+      }
+    }
+
+    return g.map(r => r.join('')).join('\n');
+  }
+
+  function render(trailCol, trailRows) {
+    screenEl.textContent = buildGrid(trailCol, trailRows);
+  }
+
+  // ---------- main loop (mirrors lines 170-380) ----------
+  function tick() {
+    // 220: IF CT<0 THEN lose
+    if (ct < 0) { endLose(); return; }
+
+    // 230: IF P(1)=P(2) AND P(2)=P(3) THEN win
+    if (p[0] === p[1] && p[1] === p[2]) { endWin(); return; }
+
+    // 240-290: input already captured continuously into s[]
+
+    // 300: centre doorway jumps every 25 footsteps
+    if (ct % 25 === 0) p[1] = p[1] + (ri(20) - 10);   // INT(RND*20)-10
+
+    // 310: footstep counter down
+    ct = ct - 1;
+
+    // 320/330: move controllable doorways
+    p[0] = p[0] + s[0];
+    p[2] = p[2] + s[2];
+
+    // 340-370: clamp all three to the walls (no bounce)
+    for (let i = 0; i < 3; i++) {
+      if (p[i] < 1) p[i] = 1;
+      if (p[i] > PMAX) p[i] = PMAX;
+    }
+
+    render();
+    footstep();
+  }
+
+  function startGame() {
+    reset();
+    titleScreen.classList.add('hidden');
+    winScreen.classList.add('hidden');
+    loseScreen.classList.add('hidden');
+    render();
+    running = true;
+    clearInterval(loopId);
+    loopId = setInterval(tick, TICK_MS);
+  }
+
+  function endWin() {
+    running = false;
+    clearInterval(loopId);
+    chime();
+    // 390-420: print M dashing down the aligned doorway column (the gap = P(1)+1)
+    const col = p[0] + 1;
+    const order = [];
+    for (let r = 1; r <= 15; r++) order.push(r);
+    let i = 0;
+    const trail = [];
+    const dash = setInterval(() => {
+      trail.push(order[i]);
+      render(col, trail.slice());
+      i++;
+      if (i >= order.length) {
+        clearInterval(dash);
+        setTimeout(() => winScreen.classList.remove('hidden'), 350);
+      }
+    }, 70);
+  }
+
+  function endLose() {
+    running = false;
+    clearInterval(loopId);
+    thud();
+    render();
+    loseScreen.classList.remove('hidden');
+  }
+
+  // ---------- controls ----------
+  // X/C -> top door direction ; N/M -> bottom door direction
+  function setDir(which) {
+    if (!running) return;
+    switch (which) {
+      case 'topL': s[0] = -1; break;  // X
+      case 'topR': s[0] =  1; break;  // C
+      case 'botL': s[2] = -1; break;  // N
+      case 'botR': s[2] =  1; break;  // M
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'x') setDir('topL');
+    else if (k === 'c') setDir('topR');
+    else if (k === 'n') setDir('botL');
+    else if (k === 'm') setDir('botR');
+    else if ((k === 'enter' || k === ' ') && !running) {
+      if (!titleScreen.classList.contains('hidden')) startGame();
+      else if (!winScreen.classList.contains('hidden')) startGame();
+      else if (!loseScreen.classList.contains('hidden')) startGame();
+    }
+  });
+
+  // touch / click pad
+  document.getElementById('pad').addEventListener('pointerdown', e => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    e.preventDefault();
+    setDir(btn.dataset.act);
+    btn.classList.add('lit');
+    setTimeout(() => btn.classList.remove('lit'), 120);
+  });
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('winBtn').addEventListener('click', startGame);
+  document.getElementById('loseBtn').addEventListener('click', startGame);
+
+  // ---------- sound (optional, per the book's "experiments to try") ----------
+  let audioOn = false, actx = null;
+  const sndBtn = document.getElementById('sndBtn');
+  sndBtn.addEventListener('click', () => {
+    audioOn = !audioOn;
+    sndBtn.textContent = 'SOUND: ' + (audioOn ? 'ON' : 'OFF');
+    if (audioOn && !actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioOn && actx && actx.state === 'suspended') actx.resume();
+  });
+
+  function beep(freq, dur, type = 'square', vol = 0.12) {
+    if (!audioOn || !actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = vol;
+    o.connect(g); g.connect(actx.destination);
+    const t = actx.currentTime;
+    o.start(t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.stop(t + dur);
+  }
+
+  // footsteps speed up as the counter falls (they're "pounding down the corridor")
+  let stepAcc = 0;
+  function footstep() {
+    if (!audioOn) return;
+    const every = Math.max(1, Math.floor(ct / 40) + 1); // closer => more frequent
+    stepAcc++;
+    if (stepAcc >= every) { stepAcc = 0; beep(70 + (240 - ct) * 0.4, 0.07, 'square', 0.08); }
+  }
+  function chime() { beep(523,0.12); setTimeout(()=>beep(659,0.12),120); setTimeout(()=>beep(880,0.22),240); }
+  function thud()  { beep(110,0.25,'sawtooth',0.18); setTimeout(()=>beep(60,0.4,'sawtooth',0.2),120); }
+
+  // initial paint behind the title overlay
+  reset();
+  render();
+})();
+</script>
+</body>
+</html>

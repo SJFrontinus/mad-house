@@ -1,0 +1,9 @@
+# Do not redistribute the copyrighted book scan
+creepy-computer-games.pdf
+*.pdf
+
+# Local scratch / tooling
+.venv/
+pages/
+__pycache__/
+.DS_Store
